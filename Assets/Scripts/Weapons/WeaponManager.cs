@@ -21,6 +21,10 @@ public class WeaponManager : MonoBehaviour, ICameraAnimationSource
     [SerializeField] private Transform weaponHolder;
     [Tooltip("2D audio source for weapon sounds. Created on the camera if empty.")]
     [SerializeField] private AudioSource weaponAudio;
+    [Tooltip("Voices for animation sounds (mag out/in, bolt, cloth...). Separate from shots so their pitch variation\n" +
+             "doesn't bend the gunshot tails, and overlapping sounds don't cut each other.")]
+    [SerializeField, Range(1, 8)] private int foleyVoices = 4;
+    [SerializeField, Range(0f, 1f)] private float foleyVolume = 1f;
     [Tooltip("Camera near clip plane, so arms close to the camera aren't cut off. 0 = leave unchanged.")]
     [SerializeField] private float cameraNearClip = 0.01f;
 
@@ -74,6 +78,8 @@ public class WeaponManager : MonoBehaviour, ICameraAnimationSource
     public bool CanThrowGrenade => Grenades > 0 && grenadeType != null && grenadeType.projectilePrefab != null && !IsActionBlocked;
 
     private readonly Weapon[] slots = new Weapon[2];
+    private AudioSource[] foleySources;
+    private int nextFoleySource;
     private PlayerStateMachine locomotion;
     private LedgeGrab ledgeGrab;
     private bool weaponLowered;
@@ -141,6 +147,7 @@ public class WeaponManager : MonoBehaviour, ICameraAnimationSource
             weaponAudio.playOnAwake = false;
             weaponAudio.spatialBlend = 0f;
         }
+        CreateFoleyVoices();
 
         foreach (string id in startingWeapons)
             GiveWeapon(id, false);
@@ -256,6 +263,7 @@ public class WeaponManager : MonoBehaviour, ICameraAnimationSource
         // Create effect copies now so the first shots don't hitch.
         EffectPool.Prewarm(data.muzzleFlashPrefab, 2);
         EffectPool.Prewarm(data.impactEffectPrefab, 8);
+        EffectPool.Prewarm(data.bulletDecalPrefab, 16);
 
         if (equip || wasActive || ActiveWeapon == null) EquipSlot(data.slot);
         return true;
@@ -396,6 +404,7 @@ public class WeaponManager : MonoBehaviour, ICameraAnimationSource
                            + Player.Velocity * grenadeType.inheritPlayerVelocity;
 
         Grenade grenade = Instantiate(grenadeType.projectilePrefab, position, view.rotation);
+        grenade.SourceName = grenadeType.displayName;
         grenade.Launch(velocity, UnityEngine.Random.insideUnitSphere * grenadeType.spin, gameObject, Player.Capsule);
 
         Grenades--;
@@ -424,9 +433,26 @@ public class WeaponManager : MonoBehaviour, ICameraAnimationSource
 
     internal void SpawnImpact(WeaponData data, RaycastHit hit)
     {
-        if (data.impactEffectPrefab == null) return;
-        EffectPool.Spawn(data.impactEffectPrefab, hit.point + hit.normal * 0.005f, Quaternion.LookRotation(hit.normal),
-                         data.impactEffectLifetime);
+        if (data.impactEffectPrefab != null)
+            EffectPool.Spawn(data.impactEffectPrefab, hit.point + hit.normal * 0.005f, Quaternion.LookRotation(hit.normal),
+                             data.impactEffectLifetime);
+        SpawnBulletDecal(data, hit);
+    }
+
+    private void SpawnBulletDecal(WeaponData data, RaycastHit hit)
+    {
+        if (data.bulletDecalPrefab == null || hit.collider == null) return;
+        if ((data.decalMask.value & (1 << hit.collider.gameObject.layer)) == 0) return;
+
+        // A Decal Projector projects along +Z, so face it into the surface.
+        Quaternion rotation = Quaternion.LookRotation(-hit.normal);
+        if (data.randomizeDecalRotation)
+            rotation *= Quaternion.AngleAxis(UnityEngine.Random.Range(0f, 360f), Vector3.forward);
+
+        // Stick to moving objects so the hole follows them; static geometry stays in world space.
+        Transform parent = hit.rigidbody != null ? hit.rigidbody.transform : null;
+        EffectPool.SpawnAttached(data.bulletDecalPrefab, hit.point + hit.normal * 0.01f, rotation, parent,
+                                 data.bulletDecalLifetime);
     }
 
     internal void PlaySound(AudioClip clip, float volume, float pitchVariation)
@@ -434,6 +460,41 @@ public class WeaponManager : MonoBehaviour, ICameraAnimationSource
         if (clip == null || weaponAudio == null) return;
         weaponAudio.pitch = 1f + UnityEngine.Random.Range(-pitchVariation, pitchVariation);
         weaponAudio.PlayOneShot(clip, volume);
+    }
+
+    /// <summary>Plays an animation sound (reload, bolt, cloth...) on its own voice, so overlaps and pitch don't interfere.</summary>
+    internal void PlayFoley(AudioClip clip, float volume, float pitchVariation)
+    {
+        if (clip == null) return;
+        if (foleySources == null || foleySources.Length == 0)
+        {
+            PlaySound(clip, volume, pitchVariation);
+            return;
+        }
+
+        AudioSource source = foleySources[nextFoleySource];
+        nextFoleySource = (nextFoleySource + 1) % foleySources.Length;
+        source.Stop();
+        source.clip = clip;
+        source.volume = volume * foleyVolume;
+        source.pitch = 1f + UnityEngine.Random.Range(-pitchVariation, pitchVariation);
+        source.Play();
+    }
+
+    private void CreateFoleyVoices()
+    {
+        if (weaponAudio == null) return;
+        foleySources = new AudioSource[Mathf.Max(1, foleyVoices)];
+        for (int i = 0; i < foleySources.Length; i++)
+        {
+            AudioSource source = weaponAudio.gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = false;
+            source.spatialBlend = 0f;
+            source.outputAudioMixerGroup = weaponAudio.outputAudioMixerGroup;
+            source.priority = weaponAudio.priority;
+            foleySources[i] = source;
+        }
     }
 
     internal void PlayRandomSound(AudioClip[] clips, float volume, float pitchVariation)

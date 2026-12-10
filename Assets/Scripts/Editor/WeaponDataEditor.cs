@@ -11,10 +11,14 @@ public class WeaponDataEditor : Editor
 {
     private string lastReport;
 
+    private System.Collections.Generic.SortedDictionary<string, System.Collections.Generic.List<string>> soundKeys;
+
     private void OnEnable()
     {
         var data = (WeaponData)target;
         if (data.syncTimingsWithAnimator) lastReport = WeaponTimingSync.Sync(data);
+        WeaponSoundEvents.SyncKeys(data);
+        soundKeys = WeaponSoundEvents.KeysUsedBy(data);
     }
 
     public override void OnInspectorGUI()
@@ -27,6 +31,37 @@ public class WeaponDataEditor : Editor
 
         if (!string.IsNullOrEmpty(lastReport))
             EditorGUILayout.HelpBox(lastReport, MessageType.Info);
+
+        DrawSoundKeys((WeaponData)target);
+    }
+
+    private void DrawSoundKeys(WeaponData data)
+    {
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Animation Sound Events", EditorStyles.boldLabel);
+        if (soundKeys == null || soundKeys.Count == 0)
+        {
+            EditorGUILayout.HelpBox("This weapon's animations have no 'PlayWeaponSound' events yet.\n" +
+                                    "Add them in the model's Import Settings > Animation > Events " +
+                                    "(Function: PlayWeaponSound, String: a key such as MagOut).", MessageType.None);
+        }
+        else
+        {
+            var lines = new System.Text.StringBuilder();
+            foreach (var pair in soundKeys)
+            {
+                WeaponSoundCue cue = data.GetSoundCue(pair.Key);
+                string state = cue != null && cue.HasClips ? "OK     " : "silent ";
+                lines.AppendLine($"{state} {pair.Key}  ({string.Join(", ", pair.Value)})");
+            }
+            EditorGUILayout.HelpBox(lines.ToString().TrimEnd(), MessageType.None);
+        }
+
+        if (GUILayout.Button("Refresh Sound Keys From Animations"))
+        {
+            WeaponSoundEvents.SyncKeys(data);
+            soundKeys = WeaponSoundEvents.KeysUsedBy(data);
+        }
     }
 }
 

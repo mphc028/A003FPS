@@ -29,6 +29,8 @@ public class WeaponViewModel : MonoBehaviour
 
     /// <summary>Raised by 'PlaySound' animation events.</summary>
     public event Action<AudioClip> SoundRequested;
+    /// <summary>Raised by 'PlayWeaponSound' animation events (string key, resolved by WeaponData.animationSounds).</summary>
+    public event Action<string> SoundCueRequested;
     /// <summary>Raised by 'ReleaseGrenade' animation events.</summary>
     public event Action GrenadeReleaseRequested;
 
@@ -87,5 +89,6 @@ public class WeaponViewModel : MonoBehaviour
     }
 
     internal void RaiseSound(AudioClip clip) => SoundRequested?.Invoke(clip);
+    internal void RaiseSoundCue(string key) => SoundCueRequested?.Invoke(key);
     internal void RaiseGrenadeRelease() => GrenadeReleaseRequested?.Invoke();
 }

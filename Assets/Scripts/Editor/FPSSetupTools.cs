@@ -23,6 +23,7 @@ public static class FPSSetupTools
         Ensure<PlayerStateMachine>(body);
         Ensure<LedgeGrab>(body);
         Ensure<PlayerInteractor>(body);
+        Ensure<PlayerHealth>(body);
         WeaponManager manager = Ensure<WeaponManager>(body);
 
         Camera cam = FindPlayerCamera(player);

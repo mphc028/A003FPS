@@ -93,6 +93,7 @@ public sealed partial class Weapon
         {
             bool empty = W.Magazine == 0;
             duration = empty ? W.Data.reloadEmptyTime : W.Data.reloadTime;
+            W.reloadDuration = duration;
             W.anim.PlayAction(W.Data.actionCrossFade, empty ? ReloadEmptyStates : ReloadStates);
             W.owner.PlaySound(W.Data.reloadSound, 1f, 0f);
         }

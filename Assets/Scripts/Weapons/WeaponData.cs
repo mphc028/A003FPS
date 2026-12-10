@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Primary = big weapon (rifles, shotguns...), Secondary = small weapon (pistols...).</summary>
@@ -110,6 +112,12 @@ public class WeaponData : ScriptableObject
     [Tooltip("Optional. For precise reload sounds use 'PlaySound' animation events instead.")]
     public AudioClip reloadSound;
 
+    [Header("Animation Sounds")]
+    [Tooltip("Sounds played by 'PlayWeaponSound' animation events (the event's string = Key).\n" +
+             "Keys used by this weapon's animations are added here automatically when you select this asset: " +
+             "just drop your clips in. Several clips = one is picked at random.")]
+    public List<WeaponSoundCue> animationSounds = new List<WeaponSoundCue>();
+
     [Header("Effects")]
     [Tooltip("Spawned at the muzzle on each shot (e.g. a particle system).")]
     public GameObject muzzleFlashPrefab;
@@ -117,6 +125,14 @@ public class WeaponData : ScriptableObject
     [Tooltip("Spawned where bullets hit, facing the surface normal.")]
     public GameObject impactEffectPrefab;
     public float impactEffectLifetime = 10f;
+    [Tooltip("Bullet hole left where bullets hit (e.g. a URP Decal Projector). Projects along its local +Z.")]
+    public GameObject bulletDecalPrefab;
+    [Tooltip("Seconds a bullet hole stays before it's recycled. The oldest holes are also reused once the pool cap is reached.")]
+    public float bulletDecalLifetime = 30f;
+    [Tooltip("Randomly spin each bullet hole around the surface normal so repeats look less obvious.")]
+    public bool randomizeDecalRotation = true;
+    [Tooltip("Layers that receive bullet holes (e.g. exclude characters).")]
+    public LayerMask decalMask = ~0;
 
     [Header("Animation Blending")]
     public float locomotionCrossFade = 0.15f;
@@ -124,9 +140,46 @@ public class WeaponData : ScriptableObject
 
     public float SecondsBetweenShots => 60f / Mathf.Max(1f, fireRate);
 
+    /// <summary>The sound cue for an animation event key (case-insensitive), or null.</summary>
+    public WeaponSoundCue GetSoundCue(string key)
+    {
+        if (string.IsNullOrEmpty(key) || animationSounds == null) return null;
+        foreach (WeaponSoundCue cue in animationSounds)
+            if (cue != null && string.Equals(cue.key, key, StringComparison.OrdinalIgnoreCase)) return cue;
+        return null;
+    }
+
     private void OnValidate()
     {
         if (string.IsNullOrWhiteSpace(id)) id = name;
         startingReserveAmmo = Mathf.Clamp(startingReserveAmmo, 0, Mathf.Max(0, maxReserveAmmo));
+    }
+}
+
+/// <summary>A named weapon sound (MagOut, MagIn, BoltRelease...) triggered from animation events.</summary>
+[Serializable]
+public class WeaponSoundCue
+{
+    [Tooltip("Must match the string parameter of the 'PlayWeaponSound' animation event.")]
+    public string key;
+    [Tooltip("One is picked at random each time (never the same twice in a row).")]
+    public AudioClip[] clips;
+    [Range(0f, 1f)] public float volume = 1f;
+    [Range(0f, 0.3f)] public float pitchVariation = 0.04f;
+
+    [NonSerialized] private int lastIndex = -1;
+
+    public bool HasClips => clips != null && clips.Length > 0;
+
+    public WeaponSoundCue() { }
+    public WeaponSoundCue(string key) => this.key = key;
+
+    public AudioClip PickClip()
+    {
+        if (!HasClips) return null;
+        int index = UnityEngine.Random.Range(0, clips.Length);
+        if (clips.Length > 1 && index == lastIndex) index = (index + 1) % clips.Length;
+        lastIndex = index;
+        return clips[index];
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
 
 /// <summary>
@@ -558,5 +559,14 @@ public class PlayerController : MonoBehaviour
         GUI.Label(new Rect(10, 10, 300, 20), $"speed: {HorizontalSpeed:0.0} m/s  vy: {rb.linearVelocity.y:0.0}");
         GUI.Label(new Rect(10, 30, 300, 20), $"grounded: {onGrounded}  ground: {groundType}");
         GUI.Label(new Rect(10, 50, 300, 20), $"sprint: {IsSprinting}  crouch: {crouched}  dash charges: {dashChargesCurrent:0.0}");
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("EnemyAttack"))
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            Debug.Log("Player damaged!");
+        }
     }
 }

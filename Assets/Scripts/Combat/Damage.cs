@@ -11,6 +11,8 @@ public struct DamageInfo
     /// <summary>Direction the damage travels (bullet direction / away from the explosion).</summary>
     public Vector3 Direction;
     public GameObject Instigator;
+    /// <summary>What dealt the damage, for the kill feed (weapon / grenade name). Optional.</summary>
+    public string SourceName;
 }
 
 /// <summary>Implement on anything that can be shot or blown up.</summary>

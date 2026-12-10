@@ -54,6 +54,17 @@ public class EffectPool : MonoBehaviour
         return Spawn(prefab, parent, pt.localPosition, pt.localRotation, lifetime);
     }
 
+    /// <summary>
+    /// Spawns an effect at a world position/rotation and attaches it to a parent so it follows it
+    /// (e.g. a bullet decal on a moving crate). A null parent is the same as plain world space.
+    /// </summary>
+    public static GameObject SpawnAttached(GameObject prefab, Vector3 position, Quaternion rotation, Transform parent, float lifetime = 0f)
+    {
+        if (parent == null) return Spawn(prefab, null, position, rotation, lifetime);
+        return Spawn(prefab, parent, parent.InverseTransformPoint(position),
+                     Quaternion.Inverse(parent.rotation) * rotation, lifetime);
+    }
+
     /// <summary>Creates copies of a prefab ahead of time so the first shots don't hitch.</summary>
     public static void Prewarm(GameObject prefab, int count)
     {

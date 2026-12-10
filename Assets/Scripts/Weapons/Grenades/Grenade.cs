@@ -33,6 +33,9 @@ public class Grenade : MonoBehaviour
     [SerializeField] private float shakeRadius = 25f;
     [SerializeField, Range(0f, 1f)] private float maxShake = 0.9f;
 
+    /// <summary>Name shown in the kill feed (set by the WeaponManager from GrenadeData.displayName).</summary>
+    public string SourceName { get; set; }
+
     private Rigidbody body;
     private GameObject instigator;
     private float timer;
@@ -104,7 +107,8 @@ public class Grenade : MonoBehaviour
                     Point = closest,
                     Normal = -direction,
                     Direction = direction,
-                    Instigator = instigator
+                    Instigator = instigator,
+                    SourceName = string.IsNullOrEmpty(SourceName) ? "Grenade" : SourceName
                 });
             }
 

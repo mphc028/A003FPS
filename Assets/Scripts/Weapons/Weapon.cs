@@ -29,6 +29,11 @@ public sealed partial class Weapon
     public bool IsVisible => State != StateId.Hidden;
     public bool CanReload => Magazine < Data.magazineSize && (Data.infiniteReserveAmmo || Reserve > 0);
     public bool IsReserveFull => Data.infiniteReserveAmmo || Reserve >= Data.maxReserveAmmo;
+    public bool IsReloading => State == StateId.Reloading;
+    /// <summary>0..1 while reloading, 0 otherwise.</summary>
+    public float ReloadProgress => IsReloading && reloadDuration > 0f ? Mathf.Clamp01(fsm.TimeInState / reloadDuration) : 0f;
+    /// <summary>Current bullet spread cone in degrees (hip/aim, moving, airborne). Used by the dynamic crosshair.</summary>
+    public float Spread => CurrentSpread();
 
     public event Action<Weapon> AmmoChanged;
     public event Action<Weapon> Fired;
@@ -45,6 +50,7 @@ public sealed partial class Weapon
     private float fireAnimationUntil;
     private int burstShotsLeft;
     private Action onHolstered;
+    private float reloadDuration;
 
     private static readonly string[] IdleStates = { WeaponAnimStates.Idle };
     private static readonly string[] WalkStates = { WeaponAnimStates.Walk, WeaponAnimStates.Idle };
@@ -75,7 +81,8 @@ public sealed partial class Weapon
            .Add(StateId.ThrowingGrenade, new GrenadeState(this));
         fsm.StateChanged += (previous, next) => StateChanged?.Invoke(previous, next);
 
-        viewModel.SoundRequested += clip => owner.PlaySound(clip, 1f, 0.03f);
+        viewModel.SoundRequested += clip => owner.PlayFoley(clip, 1f, 0.03f);
+        viewModel.SoundCueRequested += PlaySoundCue;
         fsm.ChangeState(StateId.Hidden);
     }
 
@@ -216,7 +223,8 @@ public sealed partial class Weapon
                 Point = hit.point,
                 Normal = hit.normal,
                 Direction = direction,
-                Instigator = owner.gameObject
+                Instigator = owner.gameObject,
+                SourceName = Data.displayName
             });
         }
 
@@ -239,6 +247,13 @@ public sealed partial class Weapon
         nextFireTime = now + 0.25f;
         anim.PlayAction(WeaponAnimStates.DryFire, Data.actionCrossFade);
         owner.PlaySound(Data.dryFireSound, 1f, 0f);
+    }
+
+    private void PlaySoundCue(string key)
+    {
+        WeaponSoundCue cue = Data.GetSoundCue(key);
+        if (cue == null || !cue.HasClips) return; // not assigned yet: silent
+        owner.PlayFoley(cue.PickClip(), cue.volume, cue.pitchVariation);
     }
 
     private void FinishReload()

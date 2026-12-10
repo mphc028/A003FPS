@@ -68,7 +68,7 @@ MonoBehaviour:
   equipTime: 1.0333347
   holsterTime: 0.5666666
   reloadTime: 3.6333334
-  reloadEmptyTime: 3.6333334
+  reloadEmptyTime: 3.8
   fireAnimationLength: 0.80000067
   grenadeThrowTime: 0.8
   grenadeReleaseTime: 0.35
@@ -92,9 +92,44 @@ MonoBehaviour:
   dryFireSound: {fileID: 0}
   equipSound: {fileID: 0}
   reloadSound: {fileID: 0}
+  animationSounds:
+  - key: BoltRelease
+    clips: []
+    volume: 1
+    pitchVariation: 0.04
+  - key: Draw
+    clips: []
+    volume: 1
+    pitchVariation: 0.04
+  - key: Holster
+    clips: []
+    volume: 1
+    pitchVariation: 0.04
+  - key: MagIn
+    clips: []
+    volume: 1
+    pitchVariation: 0.04
+  - key: MagOut
+    clips: []
+    volume: 1
+    pitchVariation: 0.04
+  - key: Rattle
+    clips: []
+    volume: 1
+    pitchVariation: 0.04
+  - key: ReloadStart
+    clips: []
+    volume: 1
+    pitchVariation: 0.04
   muzzleFlashPrefab: {fileID: 5234184263452757216, guid: 6a7f9d903873b9a4187ca283abe7e073, type: 3}
   muzzleFlashLifetime: 0.05
   impactEffectPrefab: {fileID: 4928778009325167472, guid: c890a8f7384f0834e9d7d16fc6fcfffb, type: 3}
   impactEffectLifetime: 0.5
+  bulletDecalPrefab: {fileID: 727778977539544604, guid: f9e61a82712012248a4f781f445d4037, type: 3}
+  bulletDecalLifetime: 30
+  randomizeDecalRotation: 1
+  decalMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
   locomotionCrossFade: 0.15
   actionCrossFade: 0.05
